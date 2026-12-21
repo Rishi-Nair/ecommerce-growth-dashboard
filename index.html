@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-commerce Growth Dashboard: who drives revenue, who comes back, and what a customer is worth</title>
+  <meta name="description" content="Growth dashboard on two years of real e-commerce orders: new vs returning revenue, cohort retention, customer lifetime value and a CAC payback calculator.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1>E-commerce Growth Dashboard</h1>
+      <p class="tagline">Two years of real orders from a UK online gift retailer (December 2009 to November 2011). Where does revenue come from, do new customers come back, and how much can marketing pay to win one?</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card headline" aria-live="polite"><p id="headline">Loading…</p></section>
+
+    <section class="kpis" id="kpis" aria-label="Key figures, second year against first year"></section>
+
+    <section class="card">
+      <h2>Monthly revenue: new vs returning customers</h2>
+      <p class="sub">A customer is "new" in the month of their first order in the data and "returning" after that.</p>
+      <div class="legend"><span style="--c: var(--series-1)">Returning customers</span><span style="--c: var(--series-2)">New customers</span></div>
+      <div id="chart-revenue"></div>
+      <p class="note">December 2009 is the first month in the data, so every customer counts as new in it. Hover a bar for details.</p>
+    </section>
+
+    <section class="card">
+      <h2>Cohort retention: % of each month's new customers who ordered again</h2>
+      <p class="sub">Each row is the group of customers whose first order was in that month. Each column is months since that first order.</p>
+      <div class="scroll"><div id="chart-cohorts"></div></div>
+      <p class="note">The December 2009 row is greyed out: it holds every existing customer, not just new ones, so it is left out of the averages.</p>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <h2>What a new customer is worth over time</h2>
+        <p class="sub">Average cumulative revenue per customer, by months since their first order (cohorts from January 2010 onward).</p>
+        <div id="chart-ltv"></div>
+      </div>
+      <div class="card">
+        <h2>How much can we pay to acquire a customer?</h2>
+        <p class="sub">Enter a cost per acquired customer (CAC) and your gross margin. The dashed line on the chart moves with them.</p>
+        <form class="calc" id="calc" autocomplete="off">
+          <label>Cost to acquire a customer (£)<input type="number" name="cac" value="150" min="0" step="5"></label>
+          <label>Gross margin (%)<input type="number" name="margin" value="30" min="1" max="100" step="1"></label>
+        </form>
+        <p class="answer" id="payback"></p>
+        <table id="maxcac" aria-label="Maximum affordable cost per customer by payback period">
+          <thead><tr><th>Break even within</th><th>Most you can pay per customer</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Top countries by revenue</h2>
+      <p class="sub">Repeat rate = share of customers with more than one order in the two years.</p>
+      <div class="scroll"><table id="countries"><thead><tr><th>Country</th><th>Revenue</th><th>Orders</th><th>Customers</th><th>Avg order</th><th>Repeat rate</th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    Data: Daqing Chen, <a href="https://doi.org/10.24432/C5CG6D">Online Retail II</a>, UCI Machine Learning Repository (2019), CC BY 4.0. Orders without a customer ID, cancellations, returns and postage or fee lines are left out.
+    Code: <a href="https://github.com/Rishi-Nair/ecommerce-growth-dashboard">github.com/Rishi-Nair/ecommerce-growth-dashboard</a>
+  </footer>
+
+  <div class="tooltip" id="tooltip" role="status"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
