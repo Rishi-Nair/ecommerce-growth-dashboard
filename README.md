@@ -42,7 +42,7 @@ Every chart has hover tooltips with the exact numbers.
 
 1. **Set the acquisition budget from lifetime value, not from the first order.** The calculator turns "what is a customer worth?" into a maximum cost per customer for any payback period the finance team accepts.
 2. **Track new-customer count as a headline KPI**, next to revenue. Flat revenue hid a 41% drop.
-3. **Fix the second order.** Most new customers never come back. A welcome series and a reorder reminder at 30 and 60 days target the biggest drop in the heatmap.
+3. **Fix the second order.** Only about 1 in 5 new customers orders again in any given month over the first seven months. A welcome series and a reorder reminder at 30 and 60 days target the biggest drop in the heatmap.
 4. **Time win-back campaigns for September**, ahead of the yearly restock peak.
 
 ![Lifetime value curve and CAC payback calculator](docs/ltv.png)
