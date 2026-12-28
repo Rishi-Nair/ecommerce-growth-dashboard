@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pctChange, paybackMonth, maxCac, sumBetween, formatGBP, monthLabel } from "../js/metrics.js";
+import { pctChange, paybackMonth, maxCac, sumBetween, formatBRL, monthLabel } from "../js/metrics.js";
 import { readFileSync } from "node:fs";
 
 const curve = [100, 150, 200, 250];
@@ -30,22 +30,24 @@ test("sumBetween respects inclusive month bounds", () => {
 });
 
 test("formatting", () => {
-  assert.equal(formatGBP(8224999.56, { compact: true }), "£8.22m");
-  assert.equal(formatGBP(1234.4), "£1,234");
+  assert.equal(formatBRL(8224999.56, { compact: true }), "R$8.22m");
+  assert.equal(formatBRL(1234.4), "R$1,234");
   assert.equal(monthLabel("2011-03"), "Mar 2011");
   assert.equal(monthLabel("2011-12", false), "Dec");
 });
 
 test("built data file is consistent", () => {
   const d = JSON.parse(readFileSync(new URL("../data/dashboard.json", import.meta.url)));
-  assert.equal(d.monthly.length, 24);
-  assert.equal(d.years.length, 2);
-  // the two yearly revenue totals equal the monthly totals
-  const total = d.monthly.reduce((s, r) => s + r.revenue_new + r.revenue_returning, 0);
-  assert.ok(Math.abs(total - (d.years[0].revenue + d.years[1].revenue)) < 5);
-  // LTV can only go up, retention month 0 is 100%
+  assert.equal(d.monthly.length, 20);
+  // each year's total equals its months
+  for (const [i, y] of ["2017", "2018"].entries()) {
+    const total = sumBetween(d.monthly, "revenue_new", `${y}-01`, `${y}-08`) + sumBetween(d.monthly, "revenue_returning", `${y}-01`, `${y}-08`);
+    assert.ok(Math.abs(total - d.years[i].revenue) < 1);
+  }
   for (let i = 1; i < d.avg_ltv.length; i++) assert.ok(d.avg_ltv[i] >= d.avg_ltv[i - 1]);
-  for (const c of d.cohorts) assert.equal(c.retention[0], 100);
-  // cohort sizes add up to all customers
-  assert.equal(d.cohorts.reduce((s, c) => s + c.size, 0), d.meta.customers);
+  // each month's group is the same size as its first orders
+  d.cohorts.forEach((c, i) => {
+    assert.equal(c.retention[0], 100);
+    assert.equal(c.size, d.monthly[i].new_customers);
+  });
 });

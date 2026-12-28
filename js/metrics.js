@@ -30,12 +30,12 @@ export function sumBetween(rows, field, from, to) {
     .reduce((s, r) => s + r[field], 0);
 }
 
-export function formatGBP(v, { compact = false } = {}) {
+export function formatBRL(v, { compact = false } = {}) {
   if (compact) {
-    if (Math.abs(v) >= 1e6) return `£${(v / 1e6).toFixed(2)}m`;
-    if (Math.abs(v) >= 1e3) return `£${(v / 1e3).toFixed(0)}k`;
+    if (Math.abs(v) >= 1e6) return `R$${(v / 1e6).toFixed(2)}m`;
+    if (Math.abs(v) >= 1e3) return `R$${(v / 1e3).toFixed(0)}k`;
   }
-  return `£${Math.round(v).toLocaleString("en-GB")}`;
+  return `R$${Math.round(v).toLocaleString("en-GB")}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

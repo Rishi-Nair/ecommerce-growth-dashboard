@@ -1,5 +1,4 @@
-data/*.xlsx
-data/*.pkl
+data/raw/
 __pycache__/
 .venv/
 .pytest_cache/

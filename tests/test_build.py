@@ -8,72 +8,47 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "build"))
 import build_data as b  # noqa: E402
 
 
-def raw(rows):
-    return pd.DataFrame(rows, columns=["Invoice", "StockCode", "Description", "Quantity",
-                                       "InvoiceDate", "Price", "Customer ID", "Country"])
+@pytest.fixture
+def df():
+    # Ana orders in January, twice in one day, then in March. Bia orders once. Caio cancels.
+    rows = [("o1", "c1", "delivered", "2017-01-05 10:00"), ("o2", "c2", "delivered", "2017-01-05 18:00"),
+            ("o3", "c3", "delivered", "2017-03-01 09:00"), ("o4", "c4", "shipped", "2017-01-20 12:00"),
+            ("o5", "c5", "canceled", "2017-01-21 12:00")]
+    orders = pd.DataFrame(rows, columns=["order_id", "customer_id", "order_status", "order_purchase_timestamp"])
+    customers = pd.DataFrame({"customer_id": ["c1", "c2", "c3", "c4", "c5"],
+                              "customer_unique_id": ["ana", "ana", "ana", "bia", "caio"], "customer_state": "SP"})
+    items = pd.DataFrame({"order_id": ["o1", "o1", "o2", "o3", "o4", "o5"], "price": [10.0, 5.0, 5.0, 20.0, 40.0, 99.0]})
+    reviews = pd.DataFrame({"order_id": ["o1", "o4"], "review_score": [5, 1]})
+    return b.orders_table(orders, customers, items, reviews)
 
 
-def toy():
-    t = pd.Timestamp
-    return raw([
-        # customer 1: Jan, Feb, Apr 2010
-        ["1001", "A", "", 2, t("2010-01-05"), 10.0, 1, "United Kingdom"],
-        ["1001", "X", "", 1, t("2010-01-05"), 5.0, 1, "United Kingdom"],
-        ["1002", "A", "", 1, t("2010-02-10"), 10.0, 1, "United Kingdom"],
-        ["1003", "A", "", 3, t("2010-04-01"), 10.0, 1, "United Kingdom"],
-        # customer 2: Jan 2010 only
-        ["1004", "A", "", 4, t("2010-01-20"), 10.0, 2, "France"],
-        # junk the cleaner must drop
-        ["C1005", "A", "", -1, t("2010-01-21"), 10.0, 2, "France"],     # cancellation
-        ["1006", "POST", "", 1, t("2010-01-21"), 18.0, 2, "France"],     # postage
-        ["1007", "A", "", 1, t("2010-01-22"), 0.0, 2, "France"],        # zero price
-        ["1008", "A", "", 1, t("2010-01-22"), 10.0, None, "France"],    # guest
-    ])
+def test_orders(df):
+    o = df.set_index("order_id")
+    assert "o5" not in o.index                      # cancelled
+    assert o.loc["o1", "revenue"] == 15             # two items
+    assert list(o["is_new"]) == [True, False, True, False]
+    assert o.loc["o3", "age"] == 2
 
 
-def test_clean_drops_junk():
-    df, stats = b.clean(toy())
-    assert set(df["invoice"]) == {"1001", "1002", "1003", "1004"}
-    assert stats["raw_lines"] == 9
-    assert stats["customer_lines"] == 5
+def test_cohort(df):
+    c = b.cohorts(df)[0]
+    assert c["size"] == 2
+    assert c["retention"][:3] == [100.0, 0.0, 50.0]
+    assert c["ltv"][:3] == [30.0, 30.0, 40.0]       # (15 + 5 + 40) / 2, then + 20 / 2
 
 
-def test_orders_and_cohorts():
-    df, _ = b.clean(toy())
-    orders = b.orders_table(df)
-    assert len(orders) == 4
-    o = orders.set_index("invoice")
-    assert o.loc["1001", "revenue"] == 25
-    assert o.loc["1001", "is_new"] and not o.loc["1002", "is_new"]
-    assert o.loc["1003", "age"] == 3
-
-    cohorts = b.cohorts(orders)
-    jan = cohorts[0]
-    assert jan["cohort"] == "2010-01" and jan["size"] == 2
-    assert jan["retention"][:4] == [100.0, 50.0, 0.0, 50.0]
-    # cumulative revenue per customer: (25 + 40) / 2, then +10/2, then +30/2
-    assert jan["ltv"][:4] == [32.5, 37.5, 37.5, 52.5]
+def test_monthly(df):
+    jan = b.monthly(df)[0]
+    assert (jan["revenue_new"], jan["revenue_returning"], jan["new_customers"], jan["repeat_orders"]) == (55, 5, 2, 1)
 
 
-def test_monthly_split():
-    df, _ = b.clean(toy())
-    months = {m["month"]: m for m in b.monthly(b.orders_table(df))}
-    assert months["2010-01"]["revenue_new"] == 65
-    assert months["2010-01"]["new_customers"] == 2
-    assert months["2010-02"]["revenue_returning"] == 10
-    assert months["2010-02"]["returning_customers"] == 1
+def test_came_back_ignores_same_day(df):
+    cb = b.came_back(df).set_index("customer")["back"]
+    assert cb["ana"] and not cb["bia"]
+    assert not b.came_back(df, within=30).set_index("customer")["back"]["ana"]
 
 
-def test_average_curves_weight_by_cohort_size():
-    rows = [
-        {"size": 999, "retention": [100, 90], "ltv": [1, 1]},   # first cohort, skipped
-        {"size": 1, "retention": [100, 10], "ltv": [10, 20]},
-        {"size": 3, "retention": [100, 30], "ltv": [30, 40]},
-    ]
-    assert b.average_retention(rows) == [100.0, 25.0]
-    assert b.average_ltv(rows) == [25.0, 35.0]
-
-
-def test_payback_month():
-    assert b.payback_month([100, 200, 300], cac=60, margin=0.3) == 1
-    assert b.payback_month([100, 200, 300], cac=100, margin=0.3) is None
+def test_average_uses_full_cohorts_only():
+    n = b.MAX_AGE + 1
+    rows = [{"size": 1, "ltv": [10] * n}, {"size": 3, "ltv": [30] * n}, {"size": 99, "ltv": [1]}]
+    assert b.average(rows, "ltv") == [25.0] * n
